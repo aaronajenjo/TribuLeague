@@ -8,13 +8,8 @@ export async function getAzureDevOpsProjects(): Promise<any[]> {
     console.warn("Azure DevOps environment variables not set. Skipping API call.");
     return [];
   }
-
-  // The URL provided looks like it includes the project collection and project.
-  // We need to construct the correct API endpoint.
-  // Example: https://dev.azure.com/{organization}/_apis/projects?api-version=7.0
-  // From the user's URL, we'll construct a base URL. This might need adjustment.
-  const baseUrl = ORG_URL.substring(0, ORG_URL.indexOf('/_'));
-  const apiUrl = `${baseUrl}/_apis/projects?api-version=7.0`;
+  
+  const apiUrl = `${ORG_URL}/_apis/projects?api-version=7.0`;
 
   try {
     const response = await fetch(apiUrl, {
@@ -22,31 +17,30 @@ export async function getAzureDevOpsProjects(): Promise<any[]> {
         'Authorization': `Basic ${btoa(`:${PAT}`)}`,
         'Content-Type': 'application/json',
       },
-      // Adding a timeout for the request
-      signal: AbortSignal.timeout(10000),
+      signal: AbortSignal.timeout(10000), // 10 second timeout
     });
 
     if (!response.ok) {
+      // Don't throw an error, just log it and return empty.
+      // This allows the app to fall back to mock data gracefully.
       const errorText = await response.text();
-      throw new Error(`Failed to fetch projects: ${response.status} ${response.statusText} - ${errorText}`);
+      console.error(`Failed to fetch projects from Azure DevOps: ${response.status} ${response.statusText} - ${errorText}`);
+      return [];
     }
 
     const data = await response.json();
-    
-    // The data from Azure DevOps will need to be mapped to the `Project` type.
-    // This is a placeholder for that mapping.
-    console.log("Fetched data from Azure DevOps:", data.value);
-    
     return data.value || [];
 
   } catch (error) {
-    console.error('Error fetching from Azure DevOps API:', error);
-    // Depending on the error, you might want to handle it differently.
-    // For network errors, it's often because of VPN/firewall issues with on-premise servers.
-    if (error instanceof Error && error.name === 'AbortError') {
-        console.error('The request to Azure DevOps timed out. This could be a network or firewall issue.');
-    } else if (error instanceof Error) {
-        console.error('A network error occurred. Please check your connection and VPN settings.');
+    // Gracefully handle network errors
+    if (error instanceof Error) {
+        if (error.name === 'AbortError') {
+            console.error('The request to Azure DevOps timed out. This could be a network or firewall issue. Falling back to mock data.');
+        } else {
+            console.error('A network error occurred. Please check your connection and VPN settings. Falling back to mock data.');
+        }
+    } else {
+        console.error('An unknown error occurred while fetching from Azure DevOps:', error)
     }
     return [];
   }

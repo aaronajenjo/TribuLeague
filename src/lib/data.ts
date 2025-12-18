@@ -163,17 +163,19 @@ const mockProjects: Project[] = [
 ];
 
 export async function getProjects(): Promise<Project[]> {
-  try {
-    const realProjects = await getAzureDevOpsProjects();
-    // For now, we will return mock data until the Azure DevOps service is fully implemented
-    if (realProjects.length > 0) {
-      console.log('Successfully fetched projects from Azure DevOps, but returning mock data for now.');
+    const azureProjects = await getAzureDevOpsProjects();
+
+    // If we have real data, we would map it to our Project type here.
+    // For now, if the API call fails or returns no projects, we fall back to mock data.
+    if (!azureProjects || azureProjects.length === 0) {
+      console.log("No projects returned from Azure DevOps API, using mock data.");
+      return mockProjects;
     }
+    
+    // This is where you would map the `azureProjects` data to the `Project[]` type.
+    // Since the structure is unknown, we will continue to return mock data.
+    console.log(`Found ${azureProjects.length} projects in Azure DevOps, but returning mock data for now.`);
     return mockProjects;
-  } catch (error) {
-    console.error("Error fetching projects from Azure DevOps, returning mock data:", error);
-    return mockProjects;
-  }
 }
 
 export function getProjectById(id: string): Project | undefined {
