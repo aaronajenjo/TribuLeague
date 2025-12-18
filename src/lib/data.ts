@@ -66,20 +66,18 @@ const calculateHealthScore = (
     const closedTasksWeight = 0.4;
     const openTasksWeight = -0.3;
     const mrWeight = 0.15;
-    const coverageWeight = 0.15;
+    const coverageWeight = 0.15; // Coverage contributes up to 15 points
 
     // Calculate score components
     const closedTasksScore = Math.log1p(tasksClosed) * closedTasksWeight;
     const openTasksScore = Math.log1p(tasksOpened) * openTasksWeight;
     const mrScore = Math.log1p(mergeRequestCount) * mrWeight;
-    // Add coverage score, defaulting to a neutral value (0) if not available
-    const coverageScore = (codeCoverage || 0) * coverageWeight;
-
+    // Coverage score is its value multiplied by its weight. A 100% coverage adds 15 points.
+    const coverageScore = (codeCoverage || 0) / 100 * coverageWeight * 100;
 
     // Combine scores and scale.
-    // The base score is 50. Coverage adds directly to the score.
-    // Other metrics adjust it up or down.
-    const rawScore = 50 + (closedTasksScore + openTasksScore + mrScore) * 10 + (coverageScore);
+    // The base score is 50.
+    const rawScore = 50 + (closedTasksScore + openTasksScore + mrScore) * 10 + coverageScore;
     
     // Ensure the score is within the 0-100 range
     return Math.max(0, Math.min(100, Math.round(rawScore)));

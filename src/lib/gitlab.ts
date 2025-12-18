@@ -133,8 +133,27 @@ async function getProjectCodeCoverage(projectId: string): Promise<number | null>
     if (!pipelinesResponse) return null;
     
     const pipelines = await pipelinesResponse.json();
-    if (Array.isArray(pipelines) && pipelines.length > 0 && pipelines[0].coverage) {
-        return parseFloat(pipelines[0].coverage);
+    if (!Array.isArray(pipelines) || pipelines.length === 0) {
+        return null;
+    }
+
+    const latestPipeline = pipelines[0];
+    if (latestPipeline.coverage) {
+        return parseFloat(latestPipeline.coverage);
+    }
+    
+    // If coverage is not in the pipeline, check the jobs
+    const jobsUrl = `${BASE_URL}/api/v4/projects/${projectId}/pipelines/${latestPipeline.id}/jobs`;
+    const jobsResponse = await fetchFromGitLab(jobsUrl);
+    if (!jobsResponse) return null;
+
+    const jobs = await jobsResponse.json();
+    if (Array.isArray(jobs)) {
+        // Find a job that might have coverage, e.g., a 'test' or 'coverage' job
+        const testJob = jobs.find(job => job.name.includes('test') || job.name.includes('coverage'));
+        if (testJob && testJob.coverage) {
+            return parseFloat(testJob.coverage);
+        }
     }
     
     return null;
