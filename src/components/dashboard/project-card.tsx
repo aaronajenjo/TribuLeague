@@ -93,6 +93,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
               <div className="flex gap-2">
                 {project.badges.length > 0 ? project.badges.map((badge) => {
                   const Icon = badgeIcons[badge.id];
+                  if (!Icon) return null;
                   return (
                     <Tooltip key={badge.id}>
                       <TooltipTrigger>
