@@ -81,7 +81,7 @@ export function TrendChart({ data }: TrendChartProps) {
             strokeWidth={2}
             dot={({ cx, cy, payload }) => {
                 if (payload === formattedData[formattedData.length-1]) {
-                    return <Dot r={4} cx={cx} cy={cy} fill="var(--color-healthScore)" stroke="hsl(var(--background))" strokeWidth={2} />;
+                    return <Dot key={payload.date} r={4} cx={cx} cy={cy} fill="var(--color-healthScore)" stroke="hsl(var(--background))" strokeWidth={2} />;
                 }
                 return null;
             }}
