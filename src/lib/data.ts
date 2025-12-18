@@ -93,8 +93,8 @@ export async function getProjects(): Promise<Project[]> {
 
     if (gitlabProjects && gitlabProjects.length > 0) {
         let projects = gitlabProjects
-            .map(transformGitLabProjectToProject)
-            .filter(project => !project.name.toLowerCase().includes('template'));
+            .filter(p => p.path_with_namespace && !p.path_with_namespace.toLowerCase().includes('/templates/'))
+            .map(transformGitLabProjectToProject);
         
         projects.sort((a, b) => b.healthScore - a.healthScore);
         
