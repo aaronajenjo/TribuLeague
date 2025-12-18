@@ -40,7 +40,10 @@ const configuredProjects: Project[] = [
     metrics: {
       tasksOpened: 10,
       tasksClosed: 150,
+      monthlyTasksOpened: 5,
+      monthlyTasksClosed: 20,
       mergeRequestCount: 30,
+      monthlyMergeRequests: 10,
       topContributor: {
         name: 'j.doe',
         avatarUrl: 'https://picsum.photos/seed/user1/40/40'
@@ -108,7 +111,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
 
     const monthlyScore = calculateMonthlyScore(
         details.monthlyMergeRequests,
-        details.monthlyClosedIssues
+        details.monthlyTasksClosed
     );
     
     return {
@@ -122,7 +125,10 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
         metrics: {
             tasksOpened: details.tasksOpened,
             tasksClosed: details.tasksClosed,
+            monthlyTasksOpened: details.monthlyTasksOpened,
+            monthlyTasksClosed: details.monthlyTasksClosed,
             mergeRequestCount: details.mergeRequestCount,
+            monthlyMergeRequests: details.monthlyMergeRequests,
             topContributor: details.topContributor,
         },
         historicalData: historicalData.length > 0 ? historicalData : [{ date: new Date().toISOString(), healthScore: currentHealthScore }],

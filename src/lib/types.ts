@@ -26,7 +26,10 @@ export interface Project {
   metrics: {
     tasksOpened: number;
     tasksClosed: number;
+    monthlyTasksOpened: number;
+    monthlyTasksClosed: number;
     mergeRequestCount: number;
+    monthlyMergeRequests: number;
     topContributor: {
       name: string;
       avatarUrl: string;

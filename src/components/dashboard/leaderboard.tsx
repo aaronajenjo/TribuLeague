@@ -1,6 +1,13 @@
 import type { Project } from "@/lib/types";
-import { Crown, ArrowUp, User } from "lucide-react";
-import { Avatar, AvatarFallback, AvatarImage } from "../ui/avatar";
+import { Crown, ArrowUp, GitMerge, AlertCircle, CheckCircle } from "lucide-react";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
 
 type LeaderboardProps = {
   projects: Project[];
@@ -19,40 +26,57 @@ export function Leaderboard({ projects }: LeaderboardProps) {
       </div>
       <p className="text-slate-500 mb-6">Projects with the highest performance in the last 30 days.</p>
       
-      <div className="space-y-4">
-        {projects.map((project, index) => (
-          <div key={project.id} className="grid grid-cols-[30px_1fr_150px_100px] items-center gap-4 p-3 rounded-lg transition-colors hover:bg-slate-50">
-            <span className={`text-lg font-bold ${index < 3 ? 'text-amber-500' : 'text-slate-500'}`}>#{index + 1}</span>
-            <div>
-              <p className="font-bold text-slate-900 text-base">{project.name}</p>
-              <p className="text-sm text-slate-500">{project.team}</p>
-            </div>
-            <div className="flex items-center gap-3">
-                {project.metrics.topContributor ? (
-                    <>
-                        <Avatar className="h-8 w-8 border-2 border-white">
-                            <AvatarImage src={project.metrics.topContributor.avatarUrl} alt={project.metrics.topContributor.name} data-ai-hint="user avatar" />
-                            <AvatarFallback>{project.metrics.topContributor.name.charAt(0).toUpperCase()}</AvatarFallback>
-                        </Avatar>
-                        <div>
-                            <p className="font-semibold text-slate-700 text-sm">{project.metrics.topContributor.name}</p>
-                            <p className="text-xs text-slate-500">Top Contributor</p>
-                        </div>
-                    </>
-                ) : (
-                    <div className="flex items-center gap-2 text-slate-500">
-                        <User className="size-4" />
-                        <span className="text-sm">No contributor data</span>
-                    </div>
-                )}
-            </div>
-            <div className="flex items-center justify-end gap-2 text-green-600 font-bold text-lg">
-              <ArrowUp className="size-5" />
-              <span>{project.monthlyScore}</span>
-            </div>
-          </div>
-        ))}
-      </div>
+      <Table>
+        <TableHeader>
+          <TableRow>
+            <TableHead className="w-[50px]">Rank</TableHead>
+            <TableHead>Project</TableHead>
+            <TableHead className="text-center">Merge Requests</TableHead>
+            <TableHead className="text-center">Tasks Opened</TableHead>
+            <TableHead className="text-center">Tasks Closed</TableHead>
+            <TableHead className="text-right">Monthly Score</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {projects.map((project, index) => (
+            <TableRow key={project.id}>
+              <TableCell>
+                <div className={`flex items-center justify-center h-8 w-8 rounded-full font-bold ${index < 3 ? 'bg-amber-100 text-amber-600' : 'bg-slate-100 text-slate-600'}`}>
+                  {index + 1}
+                </div>
+              </TableCell>
+              <TableCell>
+                <div className="font-bold text-slate-900 text-base">{project.name}</div>
+                <div className="text-sm text-slate-500">{project.team}</div>
+              </TableCell>
+              <TableCell className="text-center">
+                <div className="flex items-center justify-center gap-2 font-semibold text-slate-700">
+                  <GitMerge className="size-4" />
+                  {project.metrics.monthlyMergeRequests}
+                </div>
+              </TableCell>
+              <TableCell className="text-center">
+                <div className="flex items-center justify-center gap-2 font-semibold text-yellow-600">
+                  <AlertCircle className="size-4" />
+                  {project.metrics.monthlyTasksOpened}
+                </div>
+              </TableCell>
+              <TableCell className="text-center">
+                <div className="flex items-center justify-center gap-2 font-semibold text-green-600">
+                  <CheckCircle className="size-4" />
+                  {project.metrics.monthlyTasksClosed}
+                </div>
+              </TableCell>
+              <TableCell className="text-right">
+                <div className="flex items-center justify-end gap-2 text-blue-600 font-bold text-lg">
+                  <ArrowUp className="size-5" />
+                  <span>{project.monthlyScore}</span>
+                </div>
+              </TableCell>
+            </TableRow>
+          ))}
+        </TableBody>
+      </Table>
     </div>
   );
 }
