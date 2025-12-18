@@ -1,3 +1,40 @@
 {
-  "placeholderImages": []
+  "placeholderImages": [
+    {
+      "id": "project-aurora",
+      "description": "Project Aurora Logo",
+      "imageUrl": "https://images.unsplash.com/photo-1759059195984-0e1d97e95297?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxwcm9qZWN0JTIwbG9nb3xlbnwwfHx8fDE3NjYwNDU2OTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "project logo"
+    },
+    {
+      "id": "project-nova",
+      "description": "Project Nova Logo",
+      "imageUrl": "https://images.unsplash.com/photo-1617264862542-dce0f0933f03?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxwcm9qZWN0JTIwbG9nb3xlbnwwfHx8fDE3NjYwNDU2OTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "project logo"
+    },
+    {
+      "id": "project-sentinel",
+      "description": "Project Sentinel Logo",
+      "imageUrl": "https://images.unsplash.com/photo-1759059195984-0e1d97e95297?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHw4fHxwcm9qZWN0JTIwbG9nb3xlbnwwfHx8fDE3NjYwNDU2OTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "project logo"
+    },
+    {
+      "id": "project-orion",
+      "description": "Project Orion Logo",
+      "imageUrl": "https://images.unsplash.com/photo-1617264862542-dce0f0933f03?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwyfHxwcm9qZWN0JTIwbG9nb3xlbnwwfHx8fDE3NjYwNDU2OTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "project logo"
+    },
+    {
+      "id": "project-cygnus",
+      "description": "Project Cygnus Logo",
+      "imageUrl": "https://images.unsplash.com/photo-1761599385665-a49e6a239518?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwxMHx8cHJvamVjdCUyMGxvZ298ZW58MHx8fHwxNzY2MDQ1NjkzfDA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "project logo"
+    },
+    {
+      "id": "project-phoenix",
+      "description": "Project Phoenix Logo",
+      "imageUrl": "https://images.unsplash.com/photo-1617264862369-fec440d23265?crop=entropy&cs=tinysrgb&fit=max&fm=jpg&ixid=M3w3NDE5ODJ8MHwxfHNlYXJjaHwzfHxwcm9qZWN0JTIwbG9nb3xlbnwwfHx8fDE3NjYwNDU2OTN8MA&ixlib=rb-4.1.0&q=80&w=1080",
+      "imageHint": "project logo"
+    }
+  ]
 }
