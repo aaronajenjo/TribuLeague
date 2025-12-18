@@ -22,7 +22,7 @@ export default async function DashboardPage() {
         <div className="mx-auto grid w-full max-w-7xl gap-8">
           <div className="pt-6">
             <h1 className="text-3xl font-semibold text-slate-900">Projects Overview</h1>
-            <p className="text-slate-600 mt-1">Health score and metrics from your GitLab projects.</p>
+            <p className="text-slate-600 mt-1">Health score and metrics from your projects.</p>
           </div>
           
           <Leaderboard projects={sortedByMonth} />

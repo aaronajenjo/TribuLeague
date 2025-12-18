@@ -1,4 +1,3 @@
-import Image from 'next/image';
 import type { Project } from "@/lib/types";
 import {
   Card,
@@ -8,7 +7,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { CheckCircle, GitMerge, Trophy, AlertCircle, TestTube } from "lucide-react";
+import { CheckCircle, GitMerge, Trophy, AlertCircle } from "lucide-react";
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Separator } from '../ui/separator';
 

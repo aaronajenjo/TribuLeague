@@ -1,18 +1,3 @@
-import type { LucideIcon } from 'lucide-react';
-
-export type BadgeId = 'stable' | 'topPerformer' | 'hotStreak' | 'bugSlayer';
-
-export interface Badge {
-  id: BadgeId;
-  name: string;
-  description: string;
-  color: string;
-}
-
-export interface HistoricalData {
-  date: string;
-  healthScore: number;
-}
 
 export interface Project {
   id: string;
@@ -35,6 +20,4 @@ export interface Project {
       avatarUrl: string;
     } | null;
   };
-  historicalData: HistoricalData[];
-  badges: Badge[];
 }

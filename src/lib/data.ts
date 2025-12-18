@@ -1,39 +1,14 @@
-import type { Project, Badge, BadgeId, HistoricalData } from './types';
-import { getGitLabProjects, getProjectDetails } from './gitlab';
-
-const badges: Record<BadgeId, Omit<Badge, 'id'>> = {
-  stable: {
-    id: 'stable',
-    name: 'Stable Project',
-    description: 'This project has zero critical bugs.',
-    color: 'text-accent',
-  },
-  topPerformer: {
-    id: 'top-performer',
-    name: 'Top Performer',
-    description: 'This project is in the top 3 of the leaderboard.',
-    color: 'text-chart-4',
-  },
-  hotStreak: {
-    id: 'hot-streak',
-    name: 'Hot Streak',
-    description: 'Health score has improved for 3 consecutive periods.',
-    color: 'text-chart-1',
-  },
-  bugSlayer: {
-    id: 'bug-slayer',
-    name: 'Bug Slayer',
-    description: 'This project has a very low bug count.',
-    color: 'text-destructive',
-  }
-};
+import type { Project } from './types';
+import { gitlabProvider } from './data-providers/gitlab';
+import { azureDevopsProvider } from './data-providers/azure-devops';
+import type { DataProvider, ProviderProject } from './data-providers/types';
 
 const configuredProjects: Project[] = [
     {
     id: 'ordering-cockpit',
     name: 'Ordering Cockpit',
     team: 'ORC Team',
-    avatarId: 'project-aurora', // Using existing avatar for now
+    avatarId: 'project-aurora',
     rank: 1,
     healthScore: 85,
     monthlyScore: 120,
@@ -49,35 +24,35 @@ const configuredProjects: Project[] = [
         avatarUrl: 'https://picsum.photos/seed/user1/40/40'
       }
     },
-    historicalData: [
-      { date: '2024-06-01', healthScore: 82 },
-      { date: '2024-06-08', healthScore: 83 },
-      { date: '2024-06-15', healthScore: 83 },
-      { date: '2024-06-22', healthScore: 85 },
-    ],
-    badges: [],
   },
 ];
+
+function getProvider(): DataProvider {
+    const provider = process.env.DATA_SOURCE_PROVIDER;
+    switch (provider) {
+        case 'azure_devops':
+            return azureDevopsProvider;
+        case 'gitlab':
+        default:
+            return gitlabProvider;
+    }
+}
 
 const calculateHealthScore = (
   tasksClosed: number, 
   tasksOpened: number, 
   mergeRequestCount: number,
 ): number => {
-    // Weight for each metric
     const closedTasksWeight = 0.5;
     const openTasksWeight = -0.3;
     const mrWeight = 0.2;
 
-    // Calculate score components
     const closedTasksScore = Math.log1p(tasksClosed) * closedTasksWeight;
     const openTasksScore = Math.log1p(tasksOpened) * openTasksWeight;
     const mrScore = Math.log1p(mergeRequestCount) * mrWeight;
     
-    // The base score is 50.
     const rawScore = 50 + (closedTasksScore + openTasksScore + mrScore) * 10;
     
-    // Ensure the score is within the 0-100 range
     return Math.max(0, Math.min(100, Math.round(rawScore)));
 };
 
@@ -90,19 +65,10 @@ const calculateMonthlyScore = (
     return mrScore + issuesScore;
 };
 
-
-async function transformGitLabProjectToProject(gitLabProject: any): Promise<Project> {
-    const details = await getProjectDetails(gitLabProject.id);
+async function transformProviderProjectToProject(providerProject: ProviderProject): Promise<Project> {
+    const provider = getProvider();
+    const details = await provider.getProjectDetails(providerProject.id);
     
-    const historicalData: HistoricalData[] = details.weeklyCommits.map(weekly => {
-        const weeklyCommitScore = Math.min(weekly.count * 2, 50);
-        const score = 50 + weeklyCommitScore;
-        return {
-            date: weekly.date,
-            healthScore: Math.min(100, Math.floor(score)),
-        }
-    });
-
     const currentHealthScore = calculateHealthScore(
         details.tasksClosed, 
         details.tasksOpened, 
@@ -115,9 +81,9 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
     );
     
     return {
-        id: gitLabProject.id.toString(),
-        name: gitLabProject.name,
-        team: gitLabProject.namespace.name || 'Default Team',
+        id: providerProject.id.toString(),
+        name: providerProject.name,
+        team: providerProject.team,
         avatarId: 'project-aurora', // Default avatar for now
         rank: 0, // Rank will be calculated later
         healthScore: currentHealthScore,
@@ -131,20 +97,19 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
             monthlyMergeRequests: details.monthlyMergeRequests,
             topContributor: details.topContributor,
         },
-        historicalData: historicalData.length > 0 ? historicalData : [{ date: new Date().toISOString(), healthScore: currentHealthScore }],
-        badges: [],
     };
 }
 
 export async function getProjects(): Promise<Project[]> {
+  const provider = getProvider();
   try {
-    const gitlabProjects = await getGitLabProjects();
+    const providerProjects = await provider.getProjects();
 
-    if (gitlabProjects && gitlabProjects.length > 0) {
+    if (providerProjects && providerProjects.length > 0) {
         let projects = await Promise.all(
-          gitlabProjects
-            .filter(p => p.path_with_namespace && !p.path_with_namespace.toLowerCase().includes('/templates/'))
-            .map(transformGitLabProjectToProject)
+          providerProjects
+            .filter(p => p.name) // Basic filter for valid projects
+            .map(transformProviderProjectToProject)
         );
         
         projects.sort((a, b) => b.healthScore - a.healthScore);
@@ -157,16 +122,15 @@ export async function getProjects(): Promise<Project[]> {
         return projects;
     }
   } catch (error) {
-    console.error("Failed to fetch projects from GitLab, falling back to configured projects.", error);
+    console.error(`Failed to fetch projects from ${process.env.DATA_SOURCE_PROVIDER}, falling back to configured projects.`, error);
   }
 
-  return Promise.resolve(configuredProjects);
+  // Fallback to static data
+  return Promise.resolve(configuredProjects.map((p, index) => ({ ...p, rank: index + 1 })));
 }
 
 export function getProjectById(id: string): Project | undefined {
+  // This function would need to be adapted if details are fetched dynamically
+  // For now, it only works with the static fallback data.
   return configuredProjects.find(p => p.id === id);
-}
-
-export function getBadges(): Badge[] {
-  return Object.values(badges);
 }
