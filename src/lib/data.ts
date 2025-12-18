@@ -37,7 +37,7 @@ const configuredProjects: Project[] = [
     rank: 1,
     healthScore: 85,
     metrics: {
-      commitCount: 150,
+      tasksCompleted: 150,
       mergeRequestCount: 30,
       topContributor: {
         name: 'j.doe',
@@ -54,8 +54,8 @@ const configuredProjects: Project[] = [
   },
 ];
 
-const calculateHealthScore = (commitCount: number, mergeRequestCount: number): number => {
-    const activityScore = Math.min(commitCount / 10, 50) + Math.min(mergeRequestCount, 50);
+const calculateHealthScore = (tasksCompleted: number, mergeRequestCount: number): number => {
+    const activityScore = Math.min(tasksCompleted / 2, 50) + Math.min(mergeRequestCount, 50);
     const healthScore = 50 + Math.floor(activityScore / 2);
     return Math.min(100, healthScore);
 };
@@ -75,7 +75,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
         }
     });
 
-    const currentHealthScore = calculateHealthScore(details.commitCount, details.mergeRequestCount);
+    const currentHealthScore = calculateHealthScore(details.tasksCompleted, details.mergeRequestCount);
     
     return {
         id: gitLabProject.id.toString(),
@@ -85,7 +85,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
         rank: 0, // Rank will be calculated later
         healthScore: currentHealthScore,
         metrics: {
-            commitCount: details.commitCount,
+            tasksCompleted: details.tasksCompleted,
             mergeRequestCount: details.mergeRequestCount,
             topContributor: details.topContributor,
         },

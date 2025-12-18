@@ -46,16 +46,23 @@ export async function getGitLabProjects(): Promise<any[]> {
 }
 
 type ProjectDetails = {
-    commitCount: number;
+    tasksCompleted: number;
     mergeRequestCount: number;
     topContributor: { name: string; avatarUrl: string } | null;
-    weeklyCommits: { date: string; count: number }[];
+    weeklyCommits: { date: string; count: number }[]; // Keeping for historical health score
 };
 
 
+async function getClosedIssuesCount(projectId: string): Promise<number> {
+    const url = `${BASE_URL}/api/v4/projects/${projectId}/issues?state=closed&per_page=1`;
+    const response = await fetchFromGitLab(url, { method: 'HEAD' });
+    if (!response) return 0;
+    return parseInt(response.headers.get('x-total') || '0', 10);
+}
+
 async function getCommitCountForPeriod(projectId: string, since: string, until: string): Promise<number> {
     const url = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?since=${since}&until=${until}&per_page=1`;
-    const response = await fetchFromGitLab(url); // Use GET by default
+    const response = await fetchFromGitLab(url, { method: 'GET' });
     if (!response) return 0;
     return parseInt(response.headers.get('x-total') || '0', 10);
 }
@@ -66,33 +73,11 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
     const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=1`;
     const mergeRequestsListUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100&sort=desc`;
     
-    // First, fetch the project details to get the default branch
-    const projectResponse = await fetchFromGitLab(projectUrl);
-    const projectData = projectResponse ? await projectResponse.json() : null;
-    const defaultBranch = projectData?.default_branch;
-
-    // If there's no default branch, we can't reliably get commits.
-    if (!defaultBranch) {
-        return {
-            commitCount: 0,
-            mergeRequestCount: 0,
-            topContributor: null,
-            weeklyCommits: [],
-        };
-    }
-
-    const commitsUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?ref_name=${defaultBranch}&per_page=1`;
-
-    const [commitsResponse, mergeRequestsResponse, mergeRequestsListResponse] = await Promise.all([
-        fetchFromGitLab(commitsUrl, { method: 'HEAD' }),
+    const [mergeRequestsResponse, mergeRequestsListResponse, issuesResponse] = await Promise.all([
         fetchFromGitLab(mergeRequestsUrl, { method: 'HEAD' }),
-        fetchFromGitLab(mergeRequestsListUrl)
+        fetchFromGitLab(mergeRequestsListUrl),
+        getClosedIssuesCount(projectId)
     ]);
-
-    let commitCount = 0;
-    if (commitsResponse) {
-        commitCount = parseInt(commitsResponse.headers.get('x-total') || '0', 10);
-    }
     
     let mergeRequestCount = 0;
     if (mergeRequestsResponse) {
@@ -141,5 +126,5 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
     }
 
 
-    return { commitCount, mergeRequestCount, topContributor, weeklyCommits };
+    return { tasksCompleted: issuesResponse, mergeRequestCount, topContributor, weeklyCommits };
 }

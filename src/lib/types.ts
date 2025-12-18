@@ -23,7 +23,7 @@ export interface Project {
   previousRank?: number;
   healthScore: number;
   metrics: {
-    commitCount: number;
+    tasksCompleted: number;
     mergeRequestCount: number;
     topContributor: {
       name: string;
