@@ -62,12 +62,29 @@ async function getCommitCountForPeriod(projectId: string, since: string, until: 
 
 
 export async function getProjectDetails(projectId: string): Promise<ProjectDetails> {
-    const commitsUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?per_page=1`;
+    const projectUrl = `${BASE_URL}/api/v4/projects/${projectId}`;
     const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=1`;
     const mergeRequestsListUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100&sort=desc`;
+    
+    // First, fetch the project details to get the default branch
+    const projectResponse = await fetchFromGitLab(projectUrl);
+    const projectData = projectResponse ? await projectResponse.json() : null;
+    const defaultBranch = projectData?.default_branch;
+
+    // If there's no default branch, we can't reliably get commits.
+    if (!defaultBranch) {
+        return {
+            commitCount: 0,
+            mergeRequestCount: 0,
+            topContributor: null,
+            weeklyCommits: [],
+        };
+    }
+
+    const commitsUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?ref_name=${defaultBranch}&per_page=1`;
 
     const [commitsResponse, mergeRequestsResponse, mergeRequestsListResponse] = await Promise.all([
-        fetchFromGitLab(commitsUrl), // Changed from HEAD to GET
+        fetchFromGitLab(commitsUrl, { method: 'HEAD' }),
         fetchFromGitLab(mergeRequestsUrl, { method: 'HEAD' }),
         fetchFromGitLab(mergeRequestsListUrl)
     ]);
