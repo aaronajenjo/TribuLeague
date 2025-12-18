@@ -9,7 +9,6 @@ import {
   CardTitle,
 } from "@/components/ui/card";
 import { CheckCircle, GitMerge, Trophy, AlertCircle } from "lucide-react";
-import { ScoreExplanationDialog } from './score-explanation-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Separator } from '../ui/separator';
 
@@ -19,8 +18,8 @@ type ProjectCardProps = {
 };
 
 const scoreColor = (score: number) => {
-  if (score > 90) return "text-green-500";
-  if (score > 75) return "text-yellow-500";
+  if (score > 80) return "text-green-500";
+  if (score > 60) return "text-yellow-500";
   return "text-red-500";
 };
 
@@ -93,7 +92,6 @@ export function ProjectCard({ project, rank }: ProjectCardProps) {
               {project.healthScore}
             </p>
           </div>
-          <ScoreExplanationDialog project={project} />
       </CardFooter>
     </Card>
   );
