@@ -82,10 +82,6 @@ export function ProjectCard({ project, rank }: ProjectCardProps) {
                     <div className="flex items-center gap-2 text-slate-600"><GitMerge className="size-4" /> Merge Requests:</div>
                     <div className="font-bold text-slate-800 text-base">{project.metrics.mergeRequestCount}</div>
                 </div>
-                <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2 text-slate-600"><TestTube className="size-4 text-blue-500" /> Code Coverage:</div>
-                    <div className="font-bold text-slate-800 text-base">{project.metrics.codeCoverage !== null ? `${project.metrics.codeCoverage}%` : 'N/A'}</div>
-                </div>
             </div>
         </div>
       </CardContent>

@@ -40,7 +40,6 @@ const configuredProjects: Project[] = [
       tasksOpened: 10,
       tasksClosed: 150,
       mergeRequestCount: 30,
-      codeCoverage: 88,
       topContributor: {
         name: 'j.doe',
         avatarUrl: 'https://picsum.photos/seed/user1/40/40'
@@ -60,24 +59,19 @@ const calculateHealthScore = (
   tasksClosed: number, 
   tasksOpened: number, 
   mergeRequestCount: number,
-  codeCoverage: number | null
 ): number => {
     // Weight for each metric
-    const closedTasksWeight = 0.4;
+    const closedTasksWeight = 0.5;
     const openTasksWeight = -0.3;
-    const mrWeight = 0.15;
-    const coverageWeight = 0.15; // Coverage contributes up to 15 points
+    const mrWeight = 0.2;
 
     // Calculate score components
     const closedTasksScore = Math.log1p(tasksClosed) * closedTasksWeight;
     const openTasksScore = Math.log1p(tasksOpened) * openTasksWeight;
     const mrScore = Math.log1p(mergeRequestCount) * mrWeight;
-    // Coverage score is its value multiplied by its weight. A 100% coverage adds 15 points.
-    const coverageScore = (codeCoverage || 0) / 100 * coverageWeight * 100;
-
-    // Combine scores and scale.
+    
     // The base score is 50.
-    const rawScore = 50 + (closedTasksScore + openTasksScore + mrScore) * 10 + coverageScore;
+    const rawScore = 50 + (closedTasksScore + openTasksScore + mrScore) * 10;
     
     // Ensure the score is within the 0-100 range
     return Math.max(0, Math.min(100, Math.round(rawScore)));
@@ -99,8 +93,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
     const currentHealthScore = calculateHealthScore(
         details.tasksClosed, 
         details.tasksOpened, 
-        details.mergeRequestCount,
-        details.codeCoverage
+        details.mergeRequestCount
     );
     
     return {
@@ -114,7 +107,6 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
             tasksOpened: details.tasksOpened,
             tasksClosed: details.tasksClosed,
             mergeRequestCount: details.mergeRequestCount,
-            codeCoverage: details.codeCoverage,
             topContributor: details.topContributor,
         },
         historicalData: historicalData.length > 0 ? historicalData : [{ date: new Date().toISOString(), healthScore: currentHealthScore }],

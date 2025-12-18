@@ -26,7 +26,6 @@ export interface Project {
     tasksOpened: number;
     tasksClosed: number;
     mergeRequestCount: number;
-    codeCoverage: number | null;
     topContributor: {
       name: string;
       avatarUrl: string;
