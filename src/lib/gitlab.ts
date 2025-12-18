@@ -62,31 +62,19 @@ async function getCommitCountForPeriod(projectId: string, since: string, until: 
 
 
 export async function getProjectDetails(projectId: string): Promise<ProjectDetails> {
-    const branchesUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/branches?per_page=1`;
+    const commitsUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?per_page=1`;
     const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=1`;
     const mergeRequestsListUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100&sort=desc`;
 
-    const [branchesResponse, mergeRequestsResponse, mergeRequestsListResponse] = await Promise.all([
-        fetchFromGitLab(branchesUrl),
+    const [commitsResponse, mergeRequestsResponse, mergeRequestsListResponse] = await Promise.all([
+        fetchFromGitLab(commitsUrl, { method: 'HEAD' }),
         fetchFromGitLab(mergeRequestsUrl, { method: 'HEAD' }),
         fetchFromGitLab(mergeRequestsListUrl)
     ]);
 
     let commitCount = 0;
-    let hasBranches = false;
-    if (branchesResponse) {
-        const branches = await branchesResponse.json();
-        if (Array.isArray(branches) && branches.length > 0) {
-            hasBranches = true;
-        }
-    }
-
-    if(hasBranches) {
-        const commitsUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?per_page=1`;
-        const commitsResponse = await fetchFromGitLab(commitsUrl, { method: 'HEAD' });
-        if (commitsResponse) {
-            commitCount = parseInt(commitsResponse.headers.get('x-total') || '0', 10);
-        }
+    if (commitsResponse) {
+        commitCount = parseInt(commitsResponse.headers.get('x-total') || '0', 10);
     }
     
     let mergeRequestCount = 0;
@@ -121,20 +109,18 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
     }
 
     const weeklyCommits: { date: string; count: number }[] = [];
-    if(hasBranches) {
-        const today = new Date();
-        for (let i = 3; i >= 0; i--) {
-            const weekEnd = new Date(today);
-            weekEnd.setDate(today.getDate() - (i * 7));
-            const weekStart = new Date(weekEnd);
-            weekStart.setDate(weekEnd.getDate() - 6);
+    const today = new Date();
+    for (let i = 3; i >= 0; i--) {
+        const weekEnd = new Date(today);
+        weekEnd.setDate(today.getDate() - (i * 7));
+        const weekStart = new Date(weekEnd);
+        weekStart.setDate(weekEnd.getDate() - 6);
 
-            const until = weekEnd.toISOString();
-            const since = weekStart.toISOString();
+        const until = weekEnd.toISOString();
+        const since = weekStart.toISOString();
 
-            const count = await getCommitCountForPeriod(projectId, since, until);
-            weeklyCommits.push({ date: weekEnd.toISOString().split('T')[0], count });
-        }
+        const count = await getCommitCountForPeriod(projectId, since, until);
+        weeklyCommits.push({ date: weekEnd.toISOString().split('T')[0], count });
     }
 
 
