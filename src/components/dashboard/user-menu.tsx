@@ -1,5 +1,6 @@
 "use client";
 
+import * as React from "react";
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -12,6 +13,16 @@ import { Button } from '@/components/ui/button';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
   
 export function UserMenu() {
+    const [isClient, setIsClient] = React.useState(false);
+
+    React.useEffect(() => {
+        setIsClient(true);
+    }, []);
+
+    if (!isClient) {
+        return null;
+    }
+
     return (
         <DropdownMenu>
         <DropdownMenuTrigger asChild>
