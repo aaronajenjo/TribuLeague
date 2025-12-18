@@ -23,10 +23,6 @@ export interface Project {
   previousRank?: number;
   healthScore: number;
   metrics: {
-    bugCount: number;
-    prAcceptanceRate: number;
-    buildSuccessRate: number;
-    criticalBugs: number;
     commitCount: number;
     mergeRequestCount: number;
     topContributor: {

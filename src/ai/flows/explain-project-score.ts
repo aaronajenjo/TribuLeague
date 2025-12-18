@@ -14,9 +14,8 @@ import {z} from 'genkit';
 const ExplainProjectScoreInputSchema = z.object({
   projectName: z.string().describe('The name of the project.'),
   healthScore: z.number().describe('The overall health score of the project.'),
-  bugCount: z.number().describe('The number of open bugs in the project.'),
-  prAcceptanceRate: z.number().describe('The pull request acceptance rate (0-1).'),
-  buildSuccessRate: z.number().describe('The build success rate (0-1).'),
+  commitCount: z.number().describe('The number of commits in the project.'),
+  mergeRequestCount: z.number().describe('The number of merge requests in the project.'),
 });
 export type ExplainProjectScoreInput = z.infer<typeof ExplainProjectScoreInputSchema>;
 
@@ -38,9 +37,8 @@ const explainProjectScorePrompt = ai.definePrompt({
 
   Project Name: {{projectName}}
   Health Score: {{healthScore}}
-  Bug Count: {{bugCount}}
-  PR Acceptance Rate: {{prAcceptanceRate}}
-  Build Success Rate: {{buildSuccessRate}}
+  Commit Count: {{commitCount}}
+  Merge Request Count: {{mergeRequestCount}}
 
   Based on the above information, explain why the project has the given health score and provide actionable recommendations to improve the score.
 `,

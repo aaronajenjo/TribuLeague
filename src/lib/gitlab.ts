@@ -3,7 +3,7 @@ import type { Project } from './types';
 const BASE_URL = process.env.GITLAB_URL;
 const PAT = process.env.GITLAB_PAT;
 
-async function fetchFromGitLab(url: string) {
+async function fetchFromGitLab(url: string, options: RequestInit = {}) {
     if (!BASE_URL || !PAT) {
         console.error("GitLab URL or PAT is not configured.");
         return null;
@@ -11,7 +11,9 @@ async function fetchFromGitLab(url: string) {
 
     try {
         const response = await fetch(url, {
+            ...options,
             headers: {
+                ...options.headers,
                 'PRIVATE-TOKEN': PAT,
             },
             signal: AbortSignal.timeout(20000), // 20 second timeout for potentially long requests
@@ -43,7 +45,23 @@ export async function getGitLabProjects(): Promise<any[]> {
   return data || [];
 }
 
-export async function getProjectDetails(projectId: string): Promise<{commitCount: number; mergeRequestCount: number; topContributor: { name: string; avatarUrl: string } | null}> {
+type ProjectDetails = {
+    commitCount: number;
+    mergeRequestCount: number;
+    topContributor: { name: string; avatarUrl: string } | null;
+    weeklyCommits: { date: string; count: number }[];
+};
+
+
+async function getCommitCountForPeriod(projectId: string, since: string, until: string): Promise<number> {
+    const url = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?since=${since}&until=${until}&per_page=1`;
+    const response = await fetchFromGitLab(url, { method: 'HEAD' });
+    if (!response) return 0;
+    return parseInt(response.headers.get('x-total') || '0', 10);
+}
+
+
+export async function getProjectDetails(projectId: string): Promise<ProjectDetails> {
     const branchesUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/branches?per_page=1`;
     const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100`;
 
@@ -53,45 +71,68 @@ export async function getProjectDetails(projectId: string): Promise<{commitCount
     ]);
 
     let commitCount = 0;
+    let hasBranches = false;
     if (branchesResponse) {
         const branches = await branchesResponse.json();
         if (Array.isArray(branches) && branches.length > 0) {
-            // If there are branches, we can query for commits
-            const commitsUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?per_page=1`;
-            const commitsResponse = await fetchFromGitLab(commitsUrl);
-            if (commitsResponse) {
-                commitCount = parseInt(commitsResponse.headers.get('x-total') || '0', 10);
-            }
+            hasBranches = true;
         }
-        // If there are no branches, commitCount remains 0, which is correct.
+    }
+
+    if(hasBranches) {
+        const commitsUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?per_page=1`;
+        const commitsResponse = await fetchFromGitLab(commitsUrl, { method: 'HEAD' });
+        if (commitsResponse) {
+            commitCount = parseInt(commitsResponse.headers.get('x-total') || '0', 10);
+        }
     }
     
     let mergeRequestCount = 0;
     let topContributor: { name: string, avatarUrl: string } | null = null;
     if (mergeRequestsResponse) {
         const mrs = await mergeRequestsResponse.json();
-        mergeRequestCount = mrs.length; // Note: limited by per_page=100
+        if (Array.isArray(mrs)) {
+            mergeRequestCount = mrs.length; // Note: limited by per_page=100
 
-        if (mrs.length > 0) {
-            const authors: Record<string, { count: number; avatarUrl: string }> = {};
-            mrs.forEach((mr: any) => {
-                const author = mr.author.username;
-                if (!authors[author]) {
-                    authors[author] = { count: 0, avatarUrl: mr.author.avatar_url };
+            if (mrs.length > 0) {
+                const authors: Record<string, { count: number; avatarUrl: string }> = {};
+                mrs.forEach((mr: any) => {
+                    const author = mr.author.username;
+                    if (!authors[author]) {
+                        authors[author] = { count: 0, avatarUrl: mr.author.avatar_url };
+                    }
+                    authors[author].count++;
+                });
+
+                const sortedAuthors = Object.entries(authors).sort((a, b) => b[1].count - a[1].count);
+                if (sortedAuthors.length > 0) {
+                    const top = sortedAuthors[0];
+                    topContributor = {
+                        name: top[0],
+                        avatarUrl: top[1].avatarUrl,
+                    };
                 }
-                authors[author].count++;
-            });
-
-            const sortedAuthors = Object.entries(authors).sort((a, b) => b[1].count - a[1].count);
-            if (sortedAuthors.length > 0) {
-                const top = sortedAuthors[0];
-                topContributor = {
-                    name: top[0],
-                    avatarUrl: top[1].avatarUrl,
-                };
             }
         }
     }
 
-    return { commitCount, mergeRequestCount, topContributor };
+    const weeklyCommits: { date: string; count: number }[] = [];
+    if(hasBranches) {
+        const today = new Date();
+        for (let i = 3; i >= 0; i--) {
+            const weekEnd = new Date(today);
+            weekEnd.setDate(today.getDate() - (i * 7));
+            const weekStart = new Date(weekEnd);
+            weekStart.setDate(weekEnd.getDate() - 6);
+
+            const until = weekEnd.toISOString();
+            const since = weekStart.toISOString();
+
+            const count = await getCommitCountForPeriod(projectId, since, until);
+            weeklyCommits.push({ date: weekEnd.toISOString().split('T')[0], count });
+        }
+    }
+
+
+    return { commitCount, mergeRequestCount, topContributor, weeklyCommits };
 }

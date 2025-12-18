@@ -1,4 +1,4 @@
-import type { Project, Badge, BadgeId } from './types';
+import type { Project, Badge, BadgeId, HistoricalData } from './types';
 import { getGitLabProjects, getProjectDetails } from './gitlab';
 
 const badges: Record<BadgeId, Omit<Badge, 'id'>> = {
@@ -37,10 +37,6 @@ const configuredProjects: Project[] = [
     rank: 1,
     healthScore: 85,
     metrics: {
-      bugCount: 20,
-      prAcceptanceRate: 0.91,
-      buildSuccessRate: 0.95,
-      criticalBugs: 2,
       commitCount: 150,
       mergeRequestCount: 30,
       topContributor: {
@@ -58,42 +54,42 @@ const configuredProjects: Project[] = [
   },
 ];
 
+const calculateHealthScore = (commitCount: number, mergeRequestCount: number): number => {
+    const activityScore = Math.min(commitCount / 10, 50) + Math.min(mergeRequestCount, 50);
+    const healthScore = 50 + Math.floor(activityScore / 2);
+    return Math.min(100, healthScore);
+};
+
+
 async function transformGitLabProjectToProject(gitLabProject: any): Promise<Project> {
     const details = await getProjectDetails(gitLabProject.id);
 
-    // Stable metrics based on real data to avoid randomness on refresh
-    const bugCount = 0; // GitLab API doesn't provide this, setting to 0 for now
-    const criticalBugs = 0;
-    const prAcceptanceRate = details.mergeRequestCount > 0 ? 1 : 0; // Simplified: 100% if any MRs exist
-    const buildSuccessRate = 1; // Simplified: 100%
+    const historicalData: HistoricalData[] = details.weeklyCommits.map(weekly => {
+        // A simple historical score calculation based on weekly commits
+        // This can be made more sophisticated
+        const weeklyCommitScore = Math.min(weekly.count / 5, 50); // Max 50 points from commits
+        const score = 50 + weeklyCommitScore;
+        return {
+            date: weekly.date,
+            healthScore: Math.min(100, Math.floor(score)),
+        }
+    });
 
-    // A more stable health score formula based on activity
-    const activityScore = Math.min(details.commitCount / 10, 50) + Math.min(details.mergeRequestCount, 50);
-    const healthScore = 50 + Math.floor(activityScore / 2);
-
-
+    const currentHealthScore = historicalData.length > 0 ? historicalData[historicalData.length-1].healthScore : 50;
+    
     return {
         id: gitLabProject.id.toString(),
         name: gitLabProject.name,
         team: gitLabProject.namespace.name || 'Default Team',
         avatarId: 'project-aurora', // Default avatar for now
         rank: 0, // Rank will be calculated later
-        healthScore: healthScore,
+        healthScore: currentHealthScore,
         metrics: {
-            bugCount: bugCount,
-            prAcceptanceRate: prAcceptanceRate,
-            buildSuccessRate: buildSuccessRate,
-            criticalBugs: criticalBugs,
             commitCount: details.commitCount,
             mergeRequestCount: details.mergeRequestCount,
             topContributor: details.topContributor,
         },
-        historicalData: [ // Placeholder historical data
-            { date: '2024-06-01', healthScore: healthScore - 3 },
-            { date: '2024-06-08', healthScore: healthScore - 1 },
-            { date: '2024-06-15', healthScore: healthScore + 1 },
-            { date: '2024-06-22', healthScore: healthScore },
-        ],
+        historicalData: historicalData,
         badges: [],
     };
 }

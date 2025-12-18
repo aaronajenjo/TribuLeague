@@ -35,9 +35,8 @@ export function ScoreExplanationDialog({ project }: ScoreExplanationDialogProps)
     const input = {
       projectName: project.name,
       healthScore: project.healthScore,
-      bugCount: project.metrics.bugCount,
-      prAcceptanceRate: project.metrics.prAcceptanceRate,
-      buildSuccessRate: project.metrics.buildSuccessRate,
+      commitCount: project.metrics.commitCount,
+      mergeRequestCount: project.metrics.mergeRequestCount,
     };
 
     const response = await getScoreExplanation(input);

@@ -124,7 +124,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
               </div>
             </TooltipProvider>
         </div>
-        <ScoreExplanationDialog project={project}/>
+        {/* <ScoreExplanationDialog project={project}/> */}
       </CardFooter>
     </Card>
   );
