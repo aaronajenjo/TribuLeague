@@ -3,37 +3,55 @@ import type { Project } from './types';
 const BASE_URL = process.env.GITLAB_URL;
 const PAT = process.env.GITLAB_PAT;
 
-async function fetchFromGitLab(url: string, options: RequestInit = {}) {
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms));
+
+async function fetchFromGitLab(url: string, options: RequestInit = {}, retries = 2) {
     if (!BASE_URL || !PAT) {
         console.error("GitLab URL or PAT is not configured.");
         return null;
     }
 
-    try {
-        const response = await fetch(url, {
-            ...options,
-            headers: {
-                ...options.headers,
-                'PRIVATE-TOKEN': PAT,
-            },
-            signal: AbortSignal.timeout(20000), // 20 second timeout for potentially long requests
-        });
+    let attempt = 0;
+    while(attempt <= retries) {
+        try {
+            const response = await fetch(url, {
+                ...options,
+                headers: {
+                    ...options.headers,
+                    'PRIVATE-TOKEN': PAT,
+                },
+                signal: AbortSignal.timeout(20000), // 20 second timeout
+            });
 
-        if (!response.ok) {
-            console.error(`Failed to fetch from GitLab. Status: ${response.status} URL: ${url}`);
-            return null;
+            if (!response.ok) {
+                if (response.status === 429) {
+                    console.warn(`Rate limited by GitLab. Retrying... (Attempt ${attempt + 1})`);
+                    await sleep(2000 * (attempt + 1)); // Exponential backoff
+                    attempt++;
+                    continue;
+                }
+                console.error(`Failed to fetch from GitLab. Status: ${response.status} URL: ${url}`);
+                return null;
+            }
+
+            return response;
+
+        } catch (error) {
+            if (error instanceof DOMException && error.name === 'TimeoutError') {
+                console.error(`The request to GitLab timed out: ${url}. This could be a network or firewall issue.`);
+            } else if (error instanceof Error) {
+                console.error(`A network error occurred: ${error.message}`);
+            }
+
+            if (attempt < retries) {
+                console.warn(`Retrying request... (Attempt ${attempt + 1})`);
+                await sleep(1000 * (attempt + 1));
+            }
+            attempt++;
         }
-
-        return response;
-
-    } catch (error) {
-        if (error instanceof DOMException && error.name === 'TimeoutError') {
-            console.error(`The request to GitLab timed out: ${url}. This could be a network or firewall issue.`);
-        } else if (error instanceof Error) {
-            console.error(`A network error occurred: ${error.message}`);
-        }
-        return null;
     }
+    console.error(`Request failed after ${retries} retries: ${url}`);
+    return null;
 }
 
 
