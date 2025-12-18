@@ -15,7 +15,7 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Bug, GitPullRequest, CircleHelp, ShieldAlert, ShieldCheck, Trophy, Flame, GitCommit, GitMerge, UserCircle } from "lucide-react";
+import { Bug, GitPullRequest, ShieldCheck, Trophy, Flame, GitCommit, GitMerge, UserCircle } from "lucide-react";
 import { TrendChart } from "./trend-chart";
 import { ScoreExplanationDialog } from './score-explanation-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
@@ -61,31 +61,17 @@ export function ProjectCard({ project }: ProjectCardProps) {
         </div>
       </CardHeader>
       <CardContent className="flex-1">
-        <div className="flex justify-between items-center mb-4">
+        <div className="flex justify-between items-start mb-4">
           <div>
             <p className="text-sm text-muted-foreground">Health Score</p>
             <p className={`text-5xl font-bold ${scoreColor(project.healthScore)}`}>
               {project.healthScore}
             </p>
           </div>
-          <div className="grid grid-cols-2 gap-x-4 gap-y-2 text-sm text-right">
-              <div className="flex items-center gap-2 justify-end text-muted-foreground"><Bug className="size-4" /> Bugs:</div>
-              <div className="font-semibold">{project.metrics.bugCount}</div>
-
-              <div className="flex items-center gap-2 justify-end text-muted-foreground"><ShieldAlert className="size-4" /> Critical:</div>
-              <div className="font-semibold">{project.metrics.criticalBugs}</div>
-
-              <div className="flex items-center gap-2 justify-end text-muted-foreground"><GitPullRequest className="size-4" /> PR Rate:</div>
-              <div className="font-semibold">{Math.round(project.metrics.prAcceptanceRate * 100)}%</div>
-
-              <div className="flex items-center gap-2 justify-end text-muted-foreground"><CircleHelp className="size-4" /> Build Rate:</div>
-              <div className="font-semibold">{Math.round(project.metrics.buildSuccessRate * 100)}%</div>
-          </div>
-        </div>
-        
-        <div className="h-[120px] w-full">
-            <p className="text-sm text-muted-foreground mb-1">Score Trend</p>
+          <div className="h-[80px] w-[150px]">
+            <p className="text-sm text-muted-foreground mb-1 text-right">Score Trend</p>
             <TrendChart data={project.historicalData} />
+          </div>
         </div>
         
         <Separator className="my-4" />
