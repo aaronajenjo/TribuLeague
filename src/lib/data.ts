@@ -1,4 +1,6 @@
 import type { Project, Badge, BadgeId } from './types';
+import { getAzureDevOpsProjects } from './azure-devops';
+
 
 const badges: Record<BadgeId, Omit<Badge, 'icon'>> = {
   stable: {
@@ -27,7 +29,7 @@ const badges: Record<BadgeId, Omit<Badge, 'icon'>> = {
   }
 };
 
-const projects: Project[] = [
+const mockProjects: Project[] = [
   {
     id: 'project-aurora',
     name: 'Project Aurora',
@@ -160,12 +162,22 @@ const projects: Project[] = [
   },
 ];
 
-export function getProjects(): Project[] {
-  return projects;
+export async function getProjects(): Promise<Project[]> {
+  try {
+    const realProjects = await getAzureDevOpsProjects();
+    // For now, we will return mock data until the Azure DevOps service is fully implemented
+    if (realProjects.length > 0) {
+      console.log('Successfully fetched projects from Azure DevOps, but returning mock data for now.');
+    }
+    return mockProjects;
+  } catch (error) {
+    console.error("Error fetching projects from Azure DevOps, returning mock data:", error);
+    return mockProjects;
+  }
 }
 
 export function getProjectById(id: string): Project | undefined {
-  return projects.find(p => p.id === id);
+  return mockProjects.find(p => p.id === id);
 }
 
 export function getBadges(): Badge[] {

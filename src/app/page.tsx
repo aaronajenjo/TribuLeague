@@ -3,8 +3,8 @@ import { Header } from '@/components/dashboard/header';
 import { Leaderboard } from '@/components/dashboard/leaderboard';
 import { ProjectCard } from '@/components/dashboard/project-card';
 
-export default function DashboardPage() {
-  const projects = getProjects();
+export default async function DashboardPage() {
+  const projects = await getProjects();
   
   // Sort for leaderboard based on rank
   const sortedProjects = [...projects].sort((a, b) => a.rank - b.rank);
