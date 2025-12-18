@@ -1,5 +1,5 @@
 import type { Project, Badge, BadgeId } from './types';
-import { getAzureDevOpsProjects } from './azure-devops';
+import { getGitLabProjects } from './gitlab';
 
 
 const badges: Record<BadgeId, Omit<Badge, 'id'>> = {
@@ -53,9 +53,7 @@ const configuredProjects: Project[] = [
   },
 ];
 
-function transformAzureProjectToProject(azureProject: any): Project {
-    // This is a placeholder transformation.
-    // You will need to adjust this based on the actual data from your Azure DevOps API.
+function transformGitLabProjectToProject(gitLabProject: any): Project {
     const bugCount = Math.floor(Math.random() * 50);
     const criticalBugs = Math.floor(bugCount * 0.1);
     const prAcceptanceRate = 0.8 + Math.random() * 0.2;
@@ -68,10 +66,10 @@ function transformAzureProjectToProject(azureProject: any): Project {
     );
 
     return {
-        id: azureProject.id,
-        name: azureProject.name,
-        team: 'Default Team', // This should be mapped from your Azure DevOps data
-        avatarId: 'project-aurora', // Default avatar
+        id: gitLabProject.id.toString(),
+        name: gitLabProject.name,
+        team: gitLabProject.namespace.name || 'Default Team',
+        avatarId: 'project-aurora', // Default avatar for now
         rank: 0, // Rank will be calculated later
         healthScore: healthScore,
         metrics: {
@@ -86,18 +84,16 @@ function transformAzureProjectToProject(azureProject: any): Project {
             { date: '2024-06-15', healthScore: healthScore + 1 },
             { date: '2024-06-22', healthScore: healthScore },
         ],
-        badges: [], // Badges can be calculated based on metrics
+        badges: [],
     };
 }
 
-
 export async function getProjects(): Promise<Project[]> {
-    const azureProjects = await getAzureDevOpsProjects();
+    const gitlabProjects = await getGitLabProjects();
 
-    if (azureProjects && azureProjects.length > 0) {
-        let projects = azureProjects.map(transformAzureProjectToProject);
+    if (gitlabProjects && gitlabProjects.length > 0) {
+        let projects = gitlabProjects.map(transformGitLabProjectToProject);
         
-        // Sort by health score to determine rank
         projects.sort((a, b) => b.healthScore - a.healthScore);
         
         projects = projects.map((project, index) => ({
@@ -108,12 +104,10 @@ export async function getProjects(): Promise<Project[]> {
         return projects;
     }
 
-    // Fallback to mock data if API fails or returns no projects
     return Promise.resolve(configuredProjects);
 }
 
 export function getProjectById(id: string): Project | undefined {
-  // This might need to be adjusted to fetch a single project from the API
   return configuredProjects.find(p => p.id === id);
 }
 
