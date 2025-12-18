@@ -2,7 +2,7 @@ import type { Project, Badge, BadgeId } from './types';
 import { getAzureDevOpsProjects } from './azure-devops';
 
 
-const badges: Record<BadgeId, Omit<Badge, 'icon'>> = {
+const badges: Record<BadgeId, Omit<Badge, 'id'>> = {
   stable: {
     id: 'stable',
     name: 'Stable Project',
@@ -29,157 +29,39 @@ const badges: Record<BadgeId, Omit<Badge, 'icon'>> = {
   }
 };
 
-const mockProjects: Project[] = [
+const configuredProjects: Project[] = [
   {
-    id: 'project-aurora',
-    name: 'Project Aurora',
-    team: 'Core Services',
-    avatarId: 'project-aurora',
+    id: 'ordering-cockpit',
+    name: 'Ordering Cockpit',
+    team: 'ORC Team',
+    avatarId: 'project-aurora', // Using existing avatar for now
     rank: 1,
-    previousRank: 2,
-    healthScore: 95,
+    healthScore: 85,
     metrics: {
-      bugCount: 5,
-      prAcceptanceRate: 0.98,
-      buildSuccessRate: 0.99,
-      criticalBugs: 0,
-    },
-    historicalData: [
-      { date: '2024-06-01', healthScore: 88 },
-      { date: '2024-06-08', healthScore: 90 },
-      { date: '2024-06-15', healthScore: 92 },
-      { date: '2024-06-22', healthScore: 95 },
-    ],
-    badges: [badges.stable, badges.topPerformer, badges.hotStreak],
-  },
-  {
-    id: 'project-nova',
-    name: 'Project Nova',
-    team: 'Frontend Platform',
-    avatarId: 'project-nova',
-    rank: 2,
-    previousRank: 1,
-    healthScore: 92,
-    metrics: {
-      bugCount: 8,
-      prAcceptanceRate: 0.95,
-      buildSuccessRate: 1.0,
-      criticalBugs: 0,
-    },
-    historicalData: [
-      { date: '2024-06-01', healthScore: 94 },
-      { date: '2024-06-08', healthScore: 93 },
-      { date: '2024-06-15', healthScore: 93 },
-      { date: '2024-06-22', healthScore: 92 },
-    ],
-    badges: [badges.stable, badges.topPerformer],
-  },
-  {
-    id: 'project-sentinel',
-    name: 'Project Sentinel',
-    team: 'API Gateway',
-    avatarId: 'project-sentinel',
-    rank: 3,
-    healthScore: 88,
-    metrics: {
-      bugCount: 15,
-      prAcceptanceRate: 0.92,
-      buildSuccessRate: 0.97,
-      criticalBugs: 1,
-    },
-    historicalData: [
-      { date: '2024-06-01', healthScore: 85 },
-      { date: '2024-06-08', healthScore: 86 },
-      { date: '2024-06-15', healthScore: 87 },
-      { date: '2024-06-22', healthScore: 88 },
-    ],
-    badges: [badges.topPerformer, badges.hotStreak],
-  },
-  {
-    id: 'project-orion',
-    name: 'Project Orion',
-    team: 'Data Engineering',
-    avatarId: 'project-orion',
-    rank: 4,
-    healthScore: 76,
-    metrics: {
-      bugCount: 42,
-      prAcceptanceRate: 0.85,
-      buildSuccessRate: 0.91,
-      criticalBugs: 5,
-    },
-    historicalData: [
-      { date: '2024-06-01', healthScore: 75 },
-      { date: '2024-06-08', healthScore: 78 },
-      { date: '2024-06-15', healthScore: 75 },
-      { date: '2024-06-22', healthScore: 76 },
-    ],
-    badges: [],
-  },
-  {
-    id: 'project-cygnus',
-    name: 'Project Cygnus',
-    team: 'Mobile App',
-    avatarId: 'project-cygnus',
-    rank: 5,
-    previousRank: 5,
-    healthScore: 82,
-    metrics: {
-      bugCount: 12,
-      prAcceptanceRate: 0.9,
+      bugCount: 20,
+      prAcceptanceRate: 0.91,
       buildSuccessRate: 0.95,
       criticalBugs: 2,
     },
     historicalData: [
-      { date: '2024-06-01', healthScore: 80 },
-      { date: '2024-06-08', healthScore: 81 },
-      { date: '2024-06-15', healthScore: 82 },
-      { date: '2024-06-22', healthScore: 82 },
+      { date: '2024-06-01', healthScore: 82 },
+      { date: '2024-06-08', healthScore: 83 },
+      { date: '2024-06-15', healthScore: 83 },
+      { date: '2024-06-22', healthScore: 85 },
     ],
-    badges: [badges.bugSlayer],
+    badges: [badges.hotStreak],
   },
-  {
-    id: 'project-phoenix',
-    name: 'Project Phoenix',
-    team: 'Infrastructure',
-    avatarId: 'project-phoenix',
-    rank: 6,
-    previousRank: 4,
-    healthScore: 65,
-    metrics: {
-      bugCount: 75,
-      prAcceptanceRate: 0.7,
-      buildSuccessRate: 0.82,
-      criticalBugs: 12,
-    },
-    historicalData: [
-      { date: '2024-06-01', healthScore: 78 },
-      { date: '2024-06-08', healthScore: 72 },
-      { date: '2024-06-15', healthScore: 68 },
-      { date: '2024-06-22', healthScore: 65 },
-    ],
-    badges: [],
-  },
+  // You can add more projects here
 ];
 
 export async function getProjects(): Promise<Project[]> {
-    const azureProjects = await getAzureDevOpsProjects();
-
-    // If we have real data, we would map it to our Project type here.
-    // For now, if the API call fails or returns no projects, we fall back to mock data.
-    if (!azureProjects || azureProjects.length === 0) {
-      console.log("No projects returned from Azure DevOps API, using mock data.");
-      return mockProjects;
-    }
-    
-    // This is where you would map the `azureProjects` data to the `Project[]` type.
-    // Since the structure is unknown, we will continue to return mock data.
-    console.log(`Found ${azureProjects.length} projects in Azure DevOps, but returning mock data for now.`);
-    return mockProjects;
+    // The app is now using the local 'configuredProjects' list.
+    // The Azure DevOps API call has been disabled due to network issues.
+    return Promise.resolve(configuredProjects);
 }
 
 export function getProjectById(id: string): Project | undefined {
-  return mockProjects.find(p => p.id === id);
+  return configuredProjects.find(p => p.id === id);
 }
 
 export function getBadges(): Badge[] {
