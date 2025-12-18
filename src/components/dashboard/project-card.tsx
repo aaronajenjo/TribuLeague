@@ -79,7 +79,7 @@ export function ProjectCard({ project }: ProjectCardProps) {
         <div>
             <h3 className="text-sm font-medium text-muted-foreground mb-3">Project Activity</h3>
             <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                <div className="flex items-center gap-2 text-muted-foreground"><GitCommit className="size-4" /> Commits:</div>
+                <div className="flex items-center gap-2 text-muted-foreground"><GitCommit className="size-4" /> Total Commits:</div>
                 <div className="font-semibold">{project.metrics.commitCount}</div>
 
                 <div className="flex items-center gap-2 text-muted-foreground"><GitMerge className="size-4" /> Merge Requests:</div>

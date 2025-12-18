@@ -63,11 +63,13 @@ async function getCommitCountForPeriod(projectId: string, since: string, until: 
 
 export async function getProjectDetails(projectId: string): Promise<ProjectDetails> {
     const branchesUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/branches?per_page=1`;
-    const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100`;
+    const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=1`;
+    const mergeRequestsListUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100&sort=desc`;
 
-    const [branchesResponse, mergeRequestsResponse] = await Promise.all([
+    const [branchesResponse, mergeRequestsResponse, mergeRequestsListResponse] = await Promise.all([
         fetchFromGitLab(branchesUrl),
-        fetchFromGitLab(mergeRequestsUrl)
+        fetchFromGitLab(mergeRequestsUrl, { method: 'HEAD' }),
+        fetchFromGitLab(mergeRequestsListUrl)
     ]);
 
     let commitCount = 0;
@@ -88,30 +90,32 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
     }
     
     let mergeRequestCount = 0;
-    let topContributor: { name: string, avatarUrl: string } | null = null;
     if (mergeRequestsResponse) {
-        const mrs = await mergeRequestsResponse.json();
-        if (Array.isArray(mrs)) {
-            mergeRequestCount = mrs.length; // Note: limited by per_page=100
-
-            if (mrs.length > 0) {
-                const authors: Record<string, { count: number; avatarUrl: string }> = {};
-                mrs.forEach((mr: any) => {
+        mergeRequestCount = parseInt(mergeRequestsResponse.headers.get('x-total') || '0', 10);
+    }
+    
+    let topContributor: { name: string, avatarUrl: string } | null = null;
+    if (mergeRequestsListResponse) {
+        const mrs = await mergeRequestsListResponse.json();
+        if (Array.isArray(mrs) && mrs.length > 0) {
+            const authors: Record<string, { count: number; avatarUrl: string }> = {};
+            mrs.forEach((mr: any) => {
+                if (mr.author) {
                     const author = mr.author.username;
                     if (!authors[author]) {
                         authors[author] = { count: 0, avatarUrl: mr.author.avatar_url };
                     }
                     authors[author].count++;
-                });
-
-                const sortedAuthors = Object.entries(authors).sort((a, b) => b[1].count - a[1].count);
-                if (sortedAuthors.length > 0) {
-                    const top = sortedAuthors[0];
-                    topContributor = {
-                        name: top[0],
-                        avatarUrl: top[1].avatarUrl,
-                    };
                 }
+            });
+
+            const sortedAuthors = Object.entries(authors).sort((a, b) => b[1].count - a[1].count);
+            if (sortedAuthors.length > 0) {
+                const top = sortedAuthors[0];
+                topContributor = {
+                    name: top[0],
+                    avatarUrl: top[1].avatarUrl,
+                };
             }
         }
     }
