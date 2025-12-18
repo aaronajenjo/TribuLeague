@@ -59,18 +59,18 @@ const configuredProjects: Project[] = [
 ];
 
 async function transformGitLabProjectToProject(gitLabProject: any): Promise<Project> {
-    const bugCount = Math.floor(Math.random() * 50);
-    const criticalBugs = Math.floor(bugCount * 0.1);
-    const prAcceptanceRate = 0.8 + Math.random() * 0.2;
-    const buildSuccessRate = 0.9 + Math.random() * 0.1;
-
-    const healthScore = Math.round(
-        (1 - (bugCount / 100)) * 50 +
-        (prAcceptanceRate) * 25 +
-        (buildSuccessRate) * 25
-    );
-
     const details = await getProjectDetails(gitLabProject.id);
+
+    // Stable metrics based on real data to avoid randomness on refresh
+    const bugCount = 0; // GitLab API doesn't provide this, setting to 0 for now
+    const criticalBugs = 0;
+    const prAcceptanceRate = details.mergeRequestCount > 0 ? 1 : 0; // Simplified: 100% if any MRs exist
+    const buildSuccessRate = 1; // Simplified: 100%
+
+    // A more stable health score formula based on activity
+    const activityScore = Math.min(details.commitCount / 10, 50) + Math.min(details.mergeRequestCount, 50);
+    const healthScore = 50 + Math.floor(activityScore / 2);
+
 
     return {
         id: gitLabProject.id.toString(),
