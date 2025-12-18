@@ -5,7 +5,8 @@ const PAT = process.env.GITLAB_PAT;
 
 async function fetchFromGitLab(url: string) {
     if (!BASE_URL || !PAT) {
-        throw new Error("GitLab URL or PAT is not configured.");
+        console.error("GitLab URL or PAT is not configured.");
+        return null;
     }
 
     try {
@@ -43,17 +44,26 @@ export async function getGitLabProjects(): Promise<any[]> {
 }
 
 export async function getProjectDetails(projectId: string): Promise<{commitCount: number; mergeRequestCount: number; topContributor: { name: string; avatarUrl: string } | null}> {
-    const commitsUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?per_page=1`;
+    const branchesUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/branches?per_page=1`;
     const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100`;
 
-    const [commitsResponse, mergeRequestsResponse] = await Promise.all([
-        fetchFromGitLab(commitsUrl),
+    const [branchesResponse, mergeRequestsResponse] = await Promise.all([
+        fetchFromGitLab(branchesUrl),
         fetchFromGitLab(mergeRequestsUrl)
     ]);
 
     let commitCount = 0;
-    if (commitsResponse) {
-        commitCount = parseInt(commitsResponse.headers.get('x-total') || '0', 10);
+    if (branchesResponse) {
+        const branches = await branchesResponse.json();
+        if (Array.isArray(branches) && branches.length > 0) {
+            // If there are branches, we can query for commits
+            const commitsUrl = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?per_page=1`;
+            const commitsResponse = await fetchFromGitLab(commitsUrl);
+            if (commitsResponse) {
+                commitCount = parseInt(commitsResponse.headers.get('x-total') || '0', 10);
+            }
+        }
+        // If there are no branches, commitCount remains 0, which is correct.
     }
     
     let mergeRequestCount = 0;
