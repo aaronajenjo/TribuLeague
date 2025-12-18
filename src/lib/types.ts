@@ -22,6 +22,7 @@ export interface Project {
   rank: number;
   previousRank?: number;
   healthScore: number;
+  monthlyScore?: number;
   metrics: {
     tasksOpened: number;
     tasksClosed: number;

@@ -49,20 +49,40 @@ type ProjectDetails = {
     tasksOpened: number;
     tasksClosed: number;
     mergeRequestCount: number;
+    monthlyMergeRequests: number;
+    monthlyClosedIssues: number;
     topContributor: { name: string; avatarUrl: string } | null;
     weeklyCommits: { date: string; count: number }[];
 };
 
 
-async function getProjectIssueStats(projectId: string): Promise<{ opened: number; closed: number }> {
-    const url = `${BASE_URL}/api/v4/projects/${projectId}/issues_statistics`;
-    const response = await fetchFromGitLab(url);
-    if (!response) return { opened: 0, closed: 0 };
-    const stats = await response.json();
-    return {
-        opened: stats.statistics?.counts?.opened || 0,
-        closed: stats.statistics?.counts?.closed || 0,
-    };
+async function getProjectIssueStats(projectId: string): Promise<{ opened: number; closed: number, monthlyClosed: number }> {
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+    const oneMonthAgoStr = oneMonthAgo.toISOString();
+
+    const statsUrl = `${BASE_URL}/api/v4/projects/${projectId}/issues_statistics`;
+    const monthlyClosedUrl = `${BASE_URL}/api/v4/projects/${projectId}/issues?state=closed&updated_after=${oneMonthAgoStr}&per_page=1`;
+
+    const [statsResponse, monthlyClosedResponse] = await Promise.all([
+        fetchFromGitLab(statsUrl),
+        fetchFromGitLab(monthlyClosedUrl, { method: 'HEAD' }),
+    ]);
+    
+    let opened = 0;
+    let closed = 0;
+    if (statsResponse) {
+        const stats = await statsResponse.json();
+        opened = stats.statistics?.counts?.opened || 0;
+        closed = stats.statistics?.counts?.closed || 0;
+    }
+
+    let monthlyClosed = 0;
+    if (monthlyClosedResponse) {
+        monthlyClosed = parseInt(monthlyClosedResponse.headers.get('x-total') || '0', 10);
+    }
+    
+    return { opened, closed, monthlyClosed };
 }
 
 async function getCommitsForLastFourWeeks(projectId: string): Promise<{ date: string; count: number }[]> {
@@ -120,21 +140,42 @@ async function getCommitsForLastFourWeeks(projectId: string): Promise<{ date: st
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 }
 
+async function getMergeRequestStats(projectId: string): Promise<{ total: number; monthly: number }> {
+    const oneMonthAgo = new Date();
+    oneMonthAgo.setMonth(oneMonthAgo.getMonth() - 1);
+    const oneMonthAgoStr = oneMonthAgo.toISOString();
+
+    const totalUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=1`;
+    const monthlyUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&created_after=${oneMonthAgoStr}&per_page=1`;
+
+    const [totalResponse, monthlyResponse] = await Promise.all([
+        fetchFromGitLab(totalUrl, { method: 'HEAD' }),
+        fetchFromGitLab(monthlyUrl, { method: 'HEAD' }),
+    ]);
+
+    let total = 0;
+    if (totalResponse) {
+        total = parseInt(totalResponse.headers.get('x-total') || '0', 10);
+    }
+    
+    let monthly = 0;
+    if (monthlyResponse) {
+        monthly = parseInt(monthlyResponse.headers.get('x-total') || '0', 10);
+    }
+
+    return { total, monthly };
+}
+
+
 export async function getProjectDetails(projectId: string): Promise<ProjectDetails> {
-    const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=1`;
     const mergeRequestsListUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100&sort=desc`;
     
-    const [mergeRequestsResponse, mergeRequestsListResponse, issuesStats, weeklyCommits] = await Promise.all([
-        fetchFromGitLab(mergeRequestsUrl, { method: 'HEAD' }),
+    const [mrStats, mergeRequestsListResponse, issuesStats, weeklyCommits] = await Promise.all([
+        getMergeRequestStats(projectId),
         fetchFromGitLab(mergeRequestsListUrl),
         getProjectIssueStats(projectId),
         getCommitsForLastFourWeeks(projectId),
     ]);
-    
-    let mergeRequestCount = 0;
-    if (mergeRequestsResponse) {
-        mergeRequestCount = parseInt(mergeRequestsResponse.headers.get('x-total') || '0', 10);
-    }
     
     let topContributor: { name: string, avatarUrl: string } | null = null;
     if (mergeRequestsListResponse) {
@@ -165,7 +206,9 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
     return { 
         tasksOpened: issuesStats.opened,
         tasksClosed: issuesStats.closed,
-        mergeRequestCount, 
+        mergeRequestCount: mrStats.total,
+        monthlyMergeRequests: mrStats.monthly,
+        monthlyClosedIssues: issuesStats.monthlyClosed,
         topContributor, 
         weeklyCommits,
     };

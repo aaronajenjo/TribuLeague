@@ -36,6 +36,7 @@ const configuredProjects: Project[] = [
     avatarId: 'project-aurora', // Using existing avatar for now
     rank: 1,
     healthScore: 85,
+    monthlyScore: 120,
     metrics: {
       tasksOpened: 10,
       tasksClosed: 150,
@@ -77,6 +78,15 @@ const calculateHealthScore = (
     return Math.max(0, Math.min(100, Math.round(rawScore)));
 };
 
+const calculateMonthlyScore = (
+    monthlyMergeRequests: number,
+    monthlyClosedIssues: number
+): number => {
+    const mrScore = monthlyMergeRequests * 5;
+    const issuesScore = monthlyClosedIssues * 10;
+    return mrScore + issuesScore;
+};
+
 
 async function transformGitLabProjectToProject(gitLabProject: any): Promise<Project> {
     const details = await getProjectDetails(gitLabProject.id);
@@ -95,6 +105,11 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
         details.tasksOpened, 
         details.mergeRequestCount
     );
+
+    const monthlyScore = calculateMonthlyScore(
+        details.monthlyMergeRequests,
+        details.monthlyClosedIssues
+    );
     
     return {
         id: gitLabProject.id.toString(),
@@ -103,6 +118,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
         avatarId: 'project-aurora', // Default avatar for now
         rank: 0, // Rank will be calculated later
         healthScore: currentHealthScore,
+        monthlyScore: monthlyScore,
         metrics: {
             tasksOpened: details.tasksOpened,
             tasksClosed: details.tasksClosed,
