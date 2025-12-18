@@ -51,6 +51,7 @@ type ProjectDetails = {
     mergeRequestCount: number;
     topContributor: { name: string; avatarUrl: string } | null;
     weeklyCommits: { date: string; count: number }[];
+    codeCoverage: number | null;
 };
 
 
@@ -120,16 +121,36 @@ async function getCommitsForLastFourWeeks(projectId: string): Promise<{ date: st
         .sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
 }
 
+async function getProjectCodeCoverage(projectId: string): Promise<number | null> {
+    const projectResponse = await fetchFromGitLab(`${BASE_URL}/api/v4/projects/${projectId}`);
+    if (!projectResponse) return null;
+    const project = await projectResponse.json();
+    const defaultBranch = project.default_branch;
+    if (!defaultBranch) return null;
+
+    const pipelinesUrl = `${BASE_URL}/api/v4/projects/${projectId}/pipelines?ref=${defaultBranch}&status=success&order_by=updated_at&sort=desc&per_page=1`;
+    const pipelinesResponse = await fetchFromGitLab(pipelinesUrl);
+    if (!pipelinesResponse) return null;
+    
+    const pipelines = await pipelinesResponse.json();
+    if (Array.isArray(pipelines) && pipelines.length > 0 && pipelines[0].coverage) {
+        return parseFloat(pipelines[0].coverage);
+    }
+    
+    return null;
+}
+
 
 export async function getProjectDetails(projectId: string): Promise<ProjectDetails> {
     const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=1`;
     const mergeRequestsListUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100&sort=desc`;
     
-    const [mergeRequestsResponse, mergeRequestsListResponse, issuesStats, weeklyCommits] = await Promise.all([
+    const [mergeRequestsResponse, mergeRequestsListResponse, issuesStats, weeklyCommits, codeCoverage] = await Promise.all([
         fetchFromGitLab(mergeRequestsUrl, { method: 'HEAD' }),
         fetchFromGitLab(mergeRequestsListUrl),
         getProjectIssueStats(projectId),
-        getCommitsForLastFourWeeks(projectId)
+        getCommitsForLastFourWeeks(projectId),
+        getProjectCodeCoverage(projectId),
     ]);
     
     let mergeRequestCount = 0;
@@ -168,6 +189,7 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
         tasksClosed: issuesStats.closed,
         mergeRequestCount, 
         topContributor, 
-        weeklyCommits 
+        weeklyCommits,
+        codeCoverage,
     };
 }

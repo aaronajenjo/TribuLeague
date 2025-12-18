@@ -40,7 +40,7 @@ const configuredProjects: Project[] = [
       tasksOpened: 10,
       tasksClosed: 150,
       mergeRequestCount: 30,
-      recentCommitCount: 50,
+      codeCoverage: 88,
       topContributor: {
         name: 'j.doe',
         avatarUrl: 'https://picsum.photos/seed/user1/40/40'
@@ -59,21 +59,27 @@ const configuredProjects: Project[] = [
 const calculateHealthScore = (
   tasksClosed: number, 
   tasksOpened: number, 
-  mergeRequestCount: number
+  mergeRequestCount: number,
+  codeCoverage: number | null
 ): number => {
     // Weight for each metric
-    const closedTasksWeight = 0.5;
+    const closedTasksWeight = 0.4;
     const openTasksWeight = -0.3;
-    const mrWeight = 0.2;
+    const mrWeight = 0.15;
+    const coverageWeight = 0.15;
 
     // Calculate score components
     const closedTasksScore = Math.log1p(tasksClosed) * closedTasksWeight;
     const openTasksScore = Math.log1p(tasksOpened) * openTasksWeight;
     const mrScore = Math.log1p(mergeRequestCount) * mrWeight;
+    // Add coverage score, defaulting to a neutral value (0) if not available
+    const coverageScore = (codeCoverage || 0) * coverageWeight;
 
-    // Combine scores and scale to a 0-100 range
-    // The base score is 50, and the metrics adjust it up or down.
-    const rawScore = 50 + (closedTasksScore + openTasksScore + mrScore) * 10;
+
+    // Combine scores and scale.
+    // The base score is 50. Coverage adds directly to the score.
+    // Other metrics adjust it up or down.
+    const rawScore = 50 + (closedTasksScore + openTasksScore + mrScore) * 10 + (coverageScore);
     
     // Ensure the score is within the 0-100 range
     return Math.max(0, Math.min(100, Math.round(rawScore)));
@@ -82,8 +88,7 @@ const calculateHealthScore = (
 
 async function transformGitLabProjectToProject(gitLabProject: any): Promise<Project> {
     const details = await getProjectDetails(gitLabProject.id);
-    const recentCommitCount = details.weeklyCommits.reduce((sum, week) => sum + week.count, 0);
-
+    
     const historicalData: HistoricalData[] = details.weeklyCommits.map(weekly => {
         const weeklyCommitScore = Math.min(weekly.count * 2, 50);
         const score = 50 + weeklyCommitScore;
@@ -96,7 +101,8 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
     const currentHealthScore = calculateHealthScore(
         details.tasksClosed, 
         details.tasksOpened, 
-        details.mergeRequestCount
+        details.mergeRequestCount,
+        details.codeCoverage
     );
     
     return {
@@ -110,7 +116,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
             tasksOpened: details.tasksOpened,
             tasksClosed: details.tasksClosed,
             mergeRequestCount: details.mergeRequestCount,
-            recentCommitCount: recentCommitCount,
+            codeCoverage: details.codeCoverage,
             topContributor: details.topContributor,
         },
         historicalData: historicalData.length > 0 ? historicalData : [{ date: new Date().toISOString(), healthScore: currentHealthScore }],
