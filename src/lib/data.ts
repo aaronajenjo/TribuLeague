@@ -59,24 +59,21 @@ const configuredProjects: Project[] = [
 const calculateHealthScore = (
   tasksClosed: number, 
   tasksOpened: number, 
-  mergeRequestCount: number,
-  recentCommitCount: number
+  mergeRequestCount: number
 ): number => {
     // Weight for each metric
-    const closedTasksWeight = 0.4;
+    const closedTasksWeight = 0.5;
     const openTasksWeight = -0.3;
     const mrWeight = 0.2;
-    const commitWeight = 0.2;
 
     // Calculate score components
     const closedTasksScore = Math.log1p(tasksClosed) * closedTasksWeight;
     const openTasksScore = Math.log1p(tasksOpened) * openTasksWeight;
     const mrScore = Math.log1p(mergeRequestCount) * mrWeight;
-    const commitScore = Math.log1p(recentCommitCount) * commitWeight;
 
     // Combine scores and scale to a 0-100 range
     // The base score is 50, and the metrics adjust it up or down.
-    const rawScore = 50 + (closedTasksScore + openTasksScore + mrScore + commitScore) * 10;
+    const rawScore = 50 + (closedTasksScore + openTasksScore + mrScore) * 10;
     
     // Ensure the score is within the 0-100 range
     return Math.max(0, Math.min(100, Math.round(rawScore)));
@@ -99,8 +96,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
     const currentHealthScore = calculateHealthScore(
         details.tasksClosed, 
         details.tasksOpened, 
-        details.mergeRequestCount,
-        recentCommitCount
+        details.mergeRequestCount
     );
     
     return {
