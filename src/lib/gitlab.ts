@@ -55,7 +55,7 @@ type ProjectDetails = {
 
 async function getCommitCountForPeriod(projectId: string, since: string, until: string): Promise<number> {
     const url = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?since=${since}&until=${until}&per_page=1`;
-    const response = await fetchFromGitLab(url, { method: 'HEAD' });
+    const response = await fetchFromGitLab(url); // Use GET by default
     if (!response) return 0;
     return parseInt(response.headers.get('x-total') || '0', 10);
 }
@@ -67,7 +67,7 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
     const mergeRequestsListUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100&sort=desc`;
 
     const [commitsResponse, mergeRequestsResponse, mergeRequestsListResponse] = await Promise.all([
-        fetchFromGitLab(commitsUrl, { method: 'HEAD' }),
+        fetchFromGitLab(commitsUrl), // Changed from HEAD to GET
         fetchFromGitLab(mergeRequestsUrl, { method: 'HEAD' }),
         fetchFromGitLab(mergeRequestsListUrl)
     ]);
