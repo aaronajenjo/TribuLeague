@@ -46,37 +46,48 @@ export async function getGitLabProjects(): Promise<any[]> {
 }
 
 type ProjectDetails = {
-    tasksCompleted: number;
+    tasksOpened: number;
+    tasksClosed: number;
     mergeRequestCount: number;
     topContributor: { name: string; avatarUrl: string } | null;
-    weeklyCommits: { date: string; count: number }[]; // Keeping for historical health score
+    weeklyCommits: { date: string; count: number }[];
 };
 
 
-async function getClosedIssuesCount(projectId: string): Promise<number> {
-    const url = `${BASE_URL}/api/v4/projects/${projectId}/issues?state=closed&per_page=1`;
-    const response = await fetchFromGitLab(url, { method: 'HEAD' });
-    if (!response) return 0;
-    return parseInt(response.headers.get('x-total') || '0', 10);
+async function getProjectIssueStats(projectId: string): Promise<{ opened: number; closed: number }> {
+    const url = `${BASE_URL}/api/v4/projects/${projectId}/issues_statistics`;
+    const response = await fetchFromGitLab(url);
+    if (!response) return { opened: 0, closed: 0 };
+    const stats = await response.json();
+    return {
+        opened: stats.statistics?.counts?.opened || 0,
+        closed: stats.statistics?.counts?.closed || 0,
+    };
 }
 
+
 async function getCommitCountForPeriod(projectId: string, since: string, until: string): Promise<number> {
-    const url = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?since=${since}&until=${until}&per_page=1`;
-    const response = await fetchFromGitLab(url, { method: 'GET' });
+    const projectResponse = await fetchFromGitLab(`${BASE_URL}/api/v4/projects/${projectId}`);
+    if (!projectResponse) return 0;
+    const project = await projectResponse.json();
+    const defaultBranch = project.default_branch;
+    if (!defaultBranch) return 0;
+    
+    const url = `${BASE_URL}/api/v4/projects/${projectId}/repository/commits?ref_name=${defaultBranch}&since=${since}&until=${until}&per_page=1`;
+    const response = await fetchFromGitLab(url, { method: 'HEAD' });
     if (!response) return 0;
     return parseInt(response.headers.get('x-total') || '0', 10);
 }
 
 
 export async function getProjectDetails(projectId: string): Promise<ProjectDetails> {
-    const projectUrl = `${BASE_URL}/api/v4/projects/${projectId}`;
     const mergeRequestsUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=1`;
     const mergeRequestsListUrl = `${BASE_URL}/api/v4/projects/${projectId}/merge_requests?state=all&per_page=100&sort=desc`;
     
-    const [mergeRequestsResponse, mergeRequestsListResponse, issuesResponse] = await Promise.all([
+    const [mergeRequestsResponse, mergeRequestsListResponse, issuesStats] = await Promise.all([
         fetchFromGitLab(mergeRequestsUrl, { method: 'HEAD' }),
         fetchFromGitLab(mergeRequestsListUrl),
-        getClosedIssuesCount(projectId)
+        getProjectIssueStats(projectId)
     ]);
     
     let mergeRequestCount = 0;
@@ -125,6 +136,11 @@ export async function getProjectDetails(projectId: string): Promise<ProjectDetai
         weeklyCommits.push({ date: weekEnd.toISOString().split('T')[0], count });
     }
 
-
-    return { tasksCompleted: issuesResponse, mergeRequestCount, topContributor, weeklyCommits };
+    return { 
+        tasksOpened: issuesStats.opened,
+        tasksClosed: issuesStats.closed,
+        mergeRequestCount, 
+        topContributor, 
+        weeklyCommits 
+    };
 }

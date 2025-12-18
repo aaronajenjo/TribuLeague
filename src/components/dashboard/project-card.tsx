@@ -8,7 +8,7 @@ import {
   CardHeader,
   CardTitle,
 } from "@/components/ui/card";
-import { CheckCircle, GitMerge, Trophy } from "lucide-react";
+import { CheckCircle, GitMerge, Trophy, AlertCircle } from "lucide-react";
 import { ScoreExplanationDialog } from './score-explanation-dialog';
 import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
 import { Separator } from '../ui/separator';
@@ -71,8 +71,12 @@ export function ProjectCard({ project, rank }: ProjectCardProps) {
             <h3 className="text-sm font-medium text-slate-500 mb-3">Project Stats</h3>
             <div className="space-y-3 text-sm">
                 <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2 text-slate-600"><CheckCircle className="size-4" /> Tasks Completed:</div>
-                    <div className="font-bold text-slate-800 text-base">{project.metrics.tasksCompleted}</div>
+                    <div className="flex items-center gap-2 text-slate-600"><AlertCircle className="size-4 text-yellow-500" /> Tasks Open:</div>
+                    <div className="font-bold text-slate-800 text-base">{project.metrics.tasksOpened}</div>
+                </div>
+                <div className="flex justify-between items-center">
+                    <div className="flex items-center gap-2 text-slate-600"><CheckCircle className="size-4 text-green-500" /> Tasks Closed:</div>
+                    <div className="font-bold text-slate-800 text-base">{project.metrics.tasksClosed}</div>
                 </div>
 
                 <div className="flex justify-between items-center">

@@ -35,7 +35,7 @@ export function ScoreExplanationDialog({ project }: ScoreExplanationDialogProps)
     const input = {
       projectName: project.name,
       healthScore: project.healthScore,
-      tasksCompleted: project.metrics.tasksCompleted,
+      tasksClosed: project.metrics.tasksClosed,
       mergeRequestCount: project.metrics.mergeRequestCount,
     };
 
