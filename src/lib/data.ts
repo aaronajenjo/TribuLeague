@@ -67,7 +67,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
     const historicalData: HistoricalData[] = details.weeklyCommits.map(weekly => {
         // A simple historical score calculation based on weekly commits
         // This can be made more sophisticated
-        const weeklyCommitScore = Math.min(weekly.count / 5, 50); // Max 50 points from commits
+        const weeklyCommitScore = Math.min(weekly.count * 2, 50); // Max 50 points from commits
         const score = 50 + weeklyCommitScore;
         return {
             date: weekly.date,
@@ -75,7 +75,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
         }
     });
 
-    const currentHealthScore = historicalData.length > 0 ? historicalData[historicalData.length-1].healthScore : 50;
+    const currentHealthScore = calculateHealthScore(details.commitCount, details.mergeRequestCount);
     
     return {
         id: gitLabProject.id.toString(),
@@ -89,7 +89,7 @@ async function transformGitLabProjectToProject(gitLabProject: any): Promise<Proj
             mergeRequestCount: details.mergeRequestCount,
             topContributor: details.topContributor,
         },
-        historicalData: historicalData,
+        historicalData: historicalData.length > 0 ? historicalData : [{ date: new Date().toISOString(), healthScore: currentHealthScore }],
         badges: [],
     };
 }
