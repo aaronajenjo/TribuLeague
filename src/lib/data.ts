@@ -1,6 +1,5 @@
 import type { Project, Badge, BadgeId } from './types';
-import { getGitLabProjects } from './gitlab';
-
+import { getGitLabProjects, getProjectDetails } from './gitlab';
 
 const badges: Record<BadgeId, Omit<Badge, 'id'>> = {
   stable: {
@@ -42,6 +41,12 @@ const configuredProjects: Project[] = [
       prAcceptanceRate: 0.91,
       buildSuccessRate: 0.95,
       criticalBugs: 2,
+      commitCount: 150,
+      mergeRequestCount: 30,
+      topContributor: {
+        name: 'j.doe',
+        avatarUrl: 'https://picsum.photos/seed/user1/40/40'
+      }
     },
     historicalData: [
       { date: '2024-06-01', healthScore: 82 },
@@ -53,7 +58,7 @@ const configuredProjects: Project[] = [
   },
 ];
 
-function transformGitLabProjectToProject(gitLabProject: any): Project {
+async function transformGitLabProjectToProject(gitLabProject: any): Promise<Project> {
     const bugCount = Math.floor(Math.random() * 50);
     const criticalBugs = Math.floor(bugCount * 0.1);
     const prAcceptanceRate = 0.8 + Math.random() * 0.2;
@@ -64,6 +69,8 @@ function transformGitLabProjectToProject(gitLabProject: any): Project {
         (prAcceptanceRate) * 25 +
         (buildSuccessRate) * 25
     );
+
+    const details = await getProjectDetails(gitLabProject.id);
 
     return {
         id: gitLabProject.id.toString(),
@@ -77,6 +84,9 @@ function transformGitLabProjectToProject(gitLabProject: any): Project {
             prAcceptanceRate: prAcceptanceRate,
             buildSuccessRate: buildSuccessRate,
             criticalBugs: criticalBugs,
+            commitCount: details.commitCount,
+            mergeRequestCount: details.mergeRequestCount,
+            topContributor: details.topContributor,
         },
         historicalData: [ // Placeholder historical data
             { date: '2024-06-01', healthScore: healthScore - 3 },
@@ -89,12 +99,15 @@ function transformGitLabProjectToProject(gitLabProject: any): Project {
 }
 
 export async function getProjects(): Promise<Project[]> {
+  try {
     const gitlabProjects = await getGitLabProjects();
 
     if (gitlabProjects && gitlabProjects.length > 0) {
-        let projects = gitlabProjects
+        let projects = await Promise.all(
+          gitlabProjects
             .filter(p => p.path_with_namespace && !p.path_with_namespace.toLowerCase().includes('/templates/'))
-            .map(transformGitLabProjectToProject);
+            .map(transformGitLabProjectToProject)
+        );
         
         projects.sort((a, b) => b.healthScore - a.healthScore);
         
@@ -105,8 +118,11 @@ export async function getProjects(): Promise<Project[]> {
 
         return projects;
     }
+  } catch (error) {
+    console.error("Failed to fetch projects from GitLab, falling back to configured projects.", error);
+  }
 
-    return Promise.resolve(configuredProjects);
+  return Promise.resolve(configuredProjects);
 }
 
 export function getProjectById(id: string): Project | undefined {

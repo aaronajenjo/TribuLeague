@@ -15,9 +15,11 @@ import {
   TooltipProvider,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import { Bug, GitPullRequest, CircleHelp, ShieldAlert, ShieldCheck, Trophy, Flame } from "lucide-react";
+import { Bug, GitPullRequest, CircleHelp, ShieldAlert, ShieldCheck, Trophy, Flame, GitCommit, GitMerge, UserCircle } from "lucide-react";
 import { TrendChart } from "./trend-chart";
 import { ScoreExplanationDialog } from './score-explanation-dialog';
+import { Avatar, AvatarFallback, AvatarImage } from '../ui/avatar';
+import { Separator } from '../ui/separator';
 
 type ProjectCardProps = {
   project: Project;
@@ -85,8 +87,35 @@ export function ProjectCard({ project }: ProjectCardProps) {
             <p className="text-sm text-muted-foreground mb-1">Score Trend</p>
             <TrendChart data={project.historicalData} />
         </div>
+        
+        <Separator className="my-4" />
+
+        <div>
+            <h3 className="text-sm font-medium text-muted-foreground mb-3">Project Activity</h3>
+            <div className="grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
+                <div className="flex items-center gap-2 text-muted-foreground"><GitCommit className="size-4" /> Commits:</div>
+                <div className="font-semibold">{project.metrics.commitCount}</div>
+
+                <div className="flex items-center gap-2 text-muted-foreground"><GitMerge className="size-4" /> Merge Requests:</div>
+                <div className="font-semibold">{project.metrics.mergeRequestCount}</div>
+                
+                <div className="flex items-center gap-2 text-muted-foreground col-span-2"><UserCircle className="size-4" /> Top Contributor:</div>
+                {project.metrics.topContributor ? (
+                    <div className="col-span-2 flex items-center gap-2">
+                         <Avatar className="h-6 w-6 border">
+                            <AvatarImage src={project.metrics.topContributor.avatarUrl} alt={project.metrics.topContributor.name} data-ai-hint="user avatar" />
+                            <AvatarFallback>{project.metrics.topContributor.name.charAt(0)}</AvatarFallback>
+                        </Avatar>
+                        <span className="font-semibold">{project.metrics.topContributor.name}</span>
+                    </div>
+                ) : (
+                    <div className="col-span-2 text-muted-foreground">No contributor data</div>
+                )}
+            </div>
+        </div>
+
       </CardContent>
-      <CardFooter className="flex-col items-start gap-4">
+      <CardFooter className="flex-col items-start gap-4 pt-6">
         <div className="flex items-center gap-2">
             <p className="text-sm text-muted-foreground">Badges:</p>
             <TooltipProvider>

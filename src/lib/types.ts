@@ -27,6 +27,12 @@ export interface Project {
     prAcceptanceRate: number;
     buildSuccessRate: number;
     criticalBugs: number;
+    commitCount: number;
+    mergeRequestCount: number;
+    topContributor: {
+      name: string;
+      avatarUrl: string;
+    } | null;
   };
   historicalData: HistoricalData[];
   badges: Badge[];
