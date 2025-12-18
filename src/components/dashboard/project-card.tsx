@@ -71,11 +71,11 @@ export function ProjectCard({ project, rank }: ProjectCardProps) {
             <h3 className="text-sm font-medium text-slate-500 mb-3">Project Stats</h3>
             <div className="space-y-3 text-sm">
                 <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2 text-slate-600"><AlertCircle className="size-4 text-yellow-500" /> Tasks Open:</div>
+                    <div className="flex items-center gap-2 text-slate-600"><AlertCircle className="size-4 text-yellow-500" /> Tareas Abiertas:</div>
                     <div className="font-bold text-slate-800 text-base">{project.metrics.tasksOpened}</div>
                 </div>
                 <div className="flex justify-between items-center">
-                    <div className="flex items-center gap-2 text-slate-600"><CheckCircle className="size-4 text-green-500" /> Tasks Closed:</div>
+                    <div className="flex items-center gap-2 text-slate-600"><CheckCircle className="size-4 text-green-500" /> Tareas Realizadas:</div>
                     <div className="font-bold text-slate-800 text-base">{project.metrics.tasksClosed}</div>
                 </div>
 
@@ -86,13 +86,14 @@ export function ProjectCard({ project, rank }: ProjectCardProps) {
             </div>
         </div>
       </CardContent>
-      <CardFooter className="p-4 bg-slate-50/50">
-        <div className="flex items-center justify-between w-full">
+      <CardFooter className="p-4 bg-slate-50/50 flex-col items-stretch gap-4">
+          <div className="flex items-center justify-between w-full">
             <p className="text-sm text-slate-600">Health Score</p>
             <p className={`text-2xl font-bold ${scoreColor(project.healthScore)}`}>
               {project.healthScore}
             </p>
           </div>
+          <ScoreExplanationDialog project={project} />
       </CardFooter>
     </Card>
   );
